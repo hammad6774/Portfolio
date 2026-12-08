@@ -26,7 +26,11 @@
         html {
             scroll-behavior: smooth;
             scroll-padding-top: 5.5rem;
+            scroll-padding-top: calc(5.5rem + env(safe-area-inset-top, 0px));
             overflow-x: hidden;
+            -webkit-text-size-adjust: 100%;
+            text-size-adjust: 100%;
+            color-scheme: dark;
         }
 
         #top {
@@ -39,6 +43,20 @@
             font-family: var(--ff-b);
             overflow-x: hidden;
             cursor: none;
+            -webkit-overflow-scrolling: touch;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        a,
+        button {
+            touch-action: manipulation;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        input,
+        select,
+        textarea {
+            font-size: 16px;
         }
 
         a {
@@ -200,11 +218,16 @@
             left: 0;
             right: 0;
             z-index: 1000;
-            padding: 1.2rem 4rem;
+            padding-top: max(1.2rem, env(safe-area-inset-top, 0px));
+            padding-right: max(4rem, env(safe-area-inset-right, 0px));
+            padding-bottom: 1.2rem;
+            padding-left: max(4rem, env(safe-area-inset-left, 0px));
             display: flex;
             align-items: center;
             justify-content: space-between;
             transition: padding .3s;
+            -webkit-transform: translateZ(0);
+            transform: translateZ(0);
         }
 
         nav::before {
@@ -407,6 +430,7 @@
         /* ─── HERO ─── */
         #hero {
             min-height: 100vh;
+            min-height: 100svh;
             display: flex;
             flex-direction: column;
             justify-content: center;
@@ -553,6 +577,7 @@
             font-weight: 500;
             letter-spacing: .1em;
             text-transform: uppercase;
+            -webkit-clip-path: polygon(0 0, calc(100% - 10px) 0, 100% 10px, 100% 100%, 0 100%);
             clip-path: polygon(0 0, calc(100% - 10px) 0, 100% 10px, 100% 100%, 0 100%);
             transition: all .3s;
             display: inline-block;
@@ -633,7 +658,8 @@
 
         .scroll-hint {
             position: absolute;
-            bottom: 2rem;
+            bottom: calc(2rem + env(safe-area-inset-bottom, 0px));
+            pointer-events: none;
             left: 50%;
             transform: translateX(-50%);
             display: flex;
@@ -820,7 +846,15 @@
         }
 
         /* ─── SKILLS (Progress Bars) ─── */
-        #skills-s {}
+        #about,
+        #skills,
+        #experience,
+        #projects,
+        #certifications,
+        #education,
+        #contact {
+            scroll-margin-top: calc(4.5rem + env(safe-area-inset-top, 0px));
+        }
 
         .skills-grid {
             display: grid;
@@ -1455,13 +1489,14 @@
             left: 0;
             right: 0;
             z-index: 200;
-            height: 26px;
+            height: calc(26px + env(safe-area-inset-bottom, 0px));
             background: rgba(6, 12, 24, .92);
+            -webkit-backdrop-filter: blur(12px);
             backdrop-filter: blur(12px);
             border-top: 1px solid var(--border);
             display: flex;
             align-items: center;
-            padding: 0 2rem;
+            padding: 0 max(2rem, env(safe-area-inset-right, 0px)) env(safe-area-inset-bottom, 0px) max(2rem, env(safe-area-inset-left, 0px));
             gap: 2rem;
             font-family: var(--ff-m);
             font-size: .6rem;
@@ -1506,7 +1541,7 @@
             align-items: center;
             position: relative;
             z-index: 2;
-            margin-bottom: 26px;
+            margin-bottom: calc(26px + env(safe-area-inset-bottom, 0px));
         }
 
         .ft {
@@ -1674,15 +1709,26 @@
 
         @media(max-width:900px) {
             nav {
-                padding: 1rem 1.5rem
+                padding-top: max(1rem, env(safe-area-inset-top, 0px));
+                padding-right: max(1.5rem, env(safe-area-inset-right, 0px));
+                padding-bottom: 1rem;
+                padding-left: max(1.5rem, env(safe-area-inset-left, 0px));
             }
 
             .nav-cv {
                 display: none
             }
 
+            .logo {
+                min-height: 44px;
+            }
+
             .menu-toggle {
                 display: flex;
+                align-items: center;
+                justify-content: center;
+                min-width: 44px;
+                min-height: 44px;
             }
 
             .nav-links {
@@ -1694,9 +1740,9 @@
                 flex-direction: column;
                 justify-content: center;
                 align-items: center;
-                gap: 2.5rem;
+                gap: 1.15rem;
                 z-index: 150;
-                padding: 2rem;
+                padding: max(5.5rem, calc(4.5rem + env(safe-area-inset-top, 0px))) max(1.5rem, env(safe-area-inset-right, 0px)) calc(2rem + env(safe-area-inset-bottom, 0px)) max(1.5rem, env(safe-area-inset-left, 0px));
                 opacity: 0;
                 visibility: hidden;
                 pointer-events: none;
@@ -1714,6 +1760,15 @@
             .nav-links a {
                 font-size: 1.1rem;
                 letter-spacing: .15em;
+                display: inline-flex;
+                align-items: center;
+                justify-content: center;
+                min-height: 44px;
+                padding: 0.4rem 0.75rem;
+            }
+
+            .nav-links a::after {
+                bottom: 0.35rem;
             }
 
             .mobile-cv-item {
@@ -1740,11 +1795,17 @@
             }
 
             .wrap {
-                padding: 4.5rem 1.5rem
+                padding-top: 4.5rem;
+                padding-right: max(1.5rem, env(safe-area-inset-right, 0px));
+                padding-bottom: 4.5rem;
+                padding-left: max(1.5rem, env(safe-area-inset-left, 0px));
             }
 
             #hero {
-                padding: 0 1.5rem
+                padding-top: calc(4.25rem + env(safe-area-inset-top, 0px));
+                padding-right: max(1.5rem, env(safe-area-inset-right, 0px));
+                padding-bottom: calc(2.75rem + env(safe-area-inset-bottom, 0px));
+                padding-left: max(1.5rem, env(safe-area-inset-left, 0px));
             }
 
             #about-s {
@@ -1772,14 +1833,36 @@
                 flex-direction: column;
                 gap: .6rem;
                 text-align: center;
-                padding: 1.4rem;
-                margin-bottom: 26px
+                padding: 1.4rem max(1.4rem, env(safe-area-inset-right, 0px)) 1.4rem max(1.4rem, env(safe-area-inset-left, 0px));
+                margin-bottom: calc(26px + env(safe-area-inset-bottom, 0px))
             }
 
             #sbar {
                 gap: 1rem;
-                padding: 0 1rem;
+                padding: 0 max(1rem, env(safe-area-inset-right, 0px)) env(safe-area-inset-bottom, 0px) max(1rem, env(safe-area-inset-left, 0px));
                 font-size: .55rem
+            }
+
+            .terminal,
+            .t-body,
+            .proj,
+            .sk-card,
+            .edu-card,
+            .cert {
+                max-width: 100%;
+            }
+
+            .t-body {
+                overflow-x: auto;
+                -webkit-overflow-scrolling: touch;
+            }
+
+            .sk-row-name,
+            .proj-title,
+            .tl-title,
+            .tl-pt,
+            .hero-desc {
+                overflow-wrap: anywhere;
             }
         }
 
@@ -1857,9 +1940,56 @@
                 display: none !important;
             }
             #sbar {
-                padding: 0 1.5rem;
+                padding: 0 max(1.5rem, env(safe-area-inset-right, 0px)) env(safe-area-inset-bottom, 0px) max(1.5rem, env(safe-area-inset-left, 0px));
                 gap: 1rem;
                 justify-content: space-between;
+            }
+        }
+
+        @media(max-width:600px) {
+            .hero-cta a,
+            .ct-link,
+            .ct-dl,
+            .mobile-cv {
+                min-height: 44px;
+            }
+        }
+
+        @media (max-width: 900px) and (max-height: 740px) {
+            .scroll-hint {
+                display: none;
+            }
+        }
+
+        @media(max-width:400px) {
+            #sbar {
+                gap: .4rem;
+                padding-left: max(.65rem, env(safe-area-inset-left, 0px));
+                padding-right: max(.65rem, env(safe-area-inset-right, 0px));
+                font-size: .5rem;
+                letter-spacing: .04em;
+            }
+        }
+
+        @media (prefers-reduced-motion: reduce) {
+            html {
+                scroll-behavior: auto;
+            }
+
+            *,
+            *::before,
+            *::after {
+                animation-duration: .01ms !important;
+                animation-iteration-count: 1 !important;
+                transition-duration: .01ms !important;
+                scroll-behavior: auto !important;
+            }
+
+            #mtx,
+            .glitch::before,
+            .glitch::after,
+            .scroll-line {
+                display: none !important;
             }
         }
 
