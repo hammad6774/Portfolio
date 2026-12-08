@@ -571,6 +571,8 @@
             if (!logo) return;
             logo.addEventListener('click', function (e) {
                 e.preventDefault();
+                // script.js (deferred) owns the logo + mobile-menu behaviour once loaded.
+                if (window.__navReady) return;
                 document.body.classList.remove('menu-open');
                 var menu = document.querySelector('.nav-links');
                 var toggle = document.querySelector('.menu-toggle');
@@ -596,7 +598,7 @@
             });
         })();
     </script>
-    <script src="./script.js?v=3" defer></script>
+    <script src="./script.js?v=4" defer></script>
 </body>
 
 </html>

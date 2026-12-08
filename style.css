@@ -226,8 +226,6 @@
             align-items: center;
             justify-content: space-between;
             transition: padding .3s;
-            -webkit-transform: translateZ(0);
-            transform: translateZ(0);
         }
 
         nav::before {
@@ -1703,11 +1701,21 @@
         }
 
         /* ─── RESPONSIVE ─── */
-        body.menu-open {
-            overflow: hidden;
-        }
-
         @media(max-width:900px) {
+            /* Scroll lock while the mobile menu is open (iOS Safari ignores overflow:hidden alone,
+               so script.js also fixes the body in place and restores the scroll position on close). */
+            html.menu-open,
+            body.menu-open {
+                overflow: hidden;
+            }
+
+            body.menu-open {
+                position: fixed;
+                left: 0;
+                right: 0;
+                width: 100%;
+            }
+
             nav {
                 padding-top: max(1rem, env(safe-area-inset-top, 0px));
                 padding-right: max(1.5rem, env(safe-area-inset-right, 0px));
@@ -1731,23 +1739,39 @@
                 min-height: 44px;
             }
 
+            /* Opaque overlay covering everything below the header (the header itself turns solid while open). NOTE: no transform/filter on an ancestor (nav),
+               otherwise this fixed element is sized to the header instead of the viewport. */
             .nav-links {
                 position: fixed;
-                inset: 0;
-                background: rgba(6, 12, 24, 0.98);
-                backdrop-filter: blur(20px);
-                -webkit-backdrop-filter: blur(20px);
+                top: var(--nav-h, 76px);
+                right: 0;
+                bottom: 0;
+                left: 0;
+                width: 100%;
+                height: auto;
+                background: var(--bg);
                 flex-direction: column;
                 justify-content: center;
+                justify-content: safe center;
                 align-items: center;
                 gap: 1.15rem;
                 z-index: 150;
-                padding: max(5.5rem, calc(4.5rem + env(safe-area-inset-top, 0px))) max(1.5rem, env(safe-area-inset-right, 0px)) calc(2rem + env(safe-area-inset-bottom, 0px)) max(1.5rem, env(safe-area-inset-left, 0px));
+                padding: 1.25rem max(1.5rem, env(safe-area-inset-right, 0px)) calc(1.5rem + env(safe-area-inset-bottom, 0px)) max(1.5rem, env(safe-area-inset-left, 0px));
                 opacity: 0;
                 visibility: hidden;
                 pointer-events: none;
                 transform: translateY(-10px);
                 transition: opacity 0.3s ease, transform 0.3s ease, visibility 0.3s ease;
+                overflow-x: hidden;
+                overflow-y: auto;
+                overscroll-behavior: contain;
+                -webkit-overflow-scrolling: touch;
+            }
+
+            /* Keep the header bar solid above the open menu so nothing shows through it. */
+            body.menu-open nav::before,
+            body.menu-open nav.scrolled::before {
+                background: var(--bg);
             }
 
             .nav-links.active {

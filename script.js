@@ -3,18 +3,72 @@ const nav = document.getElementById('nav');
 const menuToggle = document.querySelector('.menu-toggle');
 const navLinks = document.querySelector('.nav-links');
 const logo = document.querySelector('.logo');
+window.__navReady = true;
 
-function closeMobileMenu() {
-    if (!menuToggle || !navLinks) return;
-    menuToggle.classList.remove('active');
-    navLinks.classList.remove('active');
+/* ─── MOBILE MENU + SCROLL LOCK ───
+   iOS Safari still scrolls the page behind an overlay when only overflow:hidden is set,
+   so the body is fixed in place at the current offset and the offset is restored on close. */
+let menuLockedY = 0;
+let menuScrollLocked = false;
+const mobileNavMq = window.matchMedia('(max-width: 900px)');
+
+function syncNavHeight() {
+    if (!nav) return;
+    document.documentElement.style.setProperty('--nav-h', Math.round(nav.getBoundingClientRect().height) + 'px');
+}
+
+function isMobileMenuOpen() {
+    return !!(navLinks && navLinks.classList.contains('active'));
+}
+
+function lockBodyScroll() {
+    if (menuScrollLocked || !mobileNavMq.matches) return;
+    menuLockedY = window.scrollY || document.documentElement.scrollTop || document.body.scrollTop || 0;
+    menuScrollLocked = true;
+    document.body.style.top = `-${menuLockedY}px`;
+    document.documentElement.classList.add('menu-open');
+    document.body.classList.add('menu-open');
+}
+
+function unlockBodyScroll(restore) {
+    document.documentElement.classList.remove('menu-open');
     document.body.classList.remove('menu-open');
+    if (!menuScrollLocked) return;
+    menuScrollLocked = false;
+    document.body.style.top = '';
+    if (restore) {
+        const html = document.documentElement;
+        const prev = html.style.scrollBehavior;
+        html.style.scrollBehavior = 'auto';
+        window.scrollTo(0, menuLockedY);
+        html.style.scrollBehavior = prev;
+    }
+}
+
+function openMobileMenu() {
+    if (!menuToggle || !navLinks) return;
+    syncNavHeight();
+    menuToggle.classList.add('active');
+    menuToggle.setAttribute('aria-expanded', 'true');
+    navLinks.classList.add('active');
+    lockBodyScroll();
+}
+
+function closeMobileMenu(restoreScroll = true) {
+    if (menuToggle) {
+        menuToggle.classList.remove('active');
+        menuToggle.setAttribute('aria-expanded', 'false');
+    }
+    if (navLinks) navLinks.classList.remove('active');
+    unlockBodyScroll(restoreScroll);
 }
 
 function scrollToTop() {
+    const wasLocked = menuScrollLocked;
+    const lockedY = menuLockedY;
     closeMobileMenu();
     const root = document.scrollingElement || document.documentElement;
-    const start = window.scrollY || root.scrollTop || document.body.scrollTop || 0;
+    const start = wasLocked ? lockedY : (window.scrollY || root.scrollTop || document.body.scrollTop || 0);
     if (start <= 0) return;
 
     const duration = window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : 650;
@@ -65,16 +119,35 @@ addEventListener('scroll', () => {
 }, { passive: true });
 
 if (menuToggle && navLinks) {
+    menuToggle.setAttribute('aria-expanded', 'false');
     menuToggle.addEventListener('click', () => {
-        const opening = !navLinks.classList.contains('active');
-        menuToggle.classList.toggle('active');
-        navLinks.classList.toggle('active');
-        document.body.classList.toggle('menu-open', opening);
+        if (isMobileMenuOpen()) closeMobileMenu();
+        else openMobileMenu();
     });
     navLinks.querySelectorAll('a').forEach(link => {
-        link.addEventListener('click', closeMobileMenu);
+        link.addEventListener('click', () => {
+            // Restore the locked position first; the browser then performs the
+            // anchor jump (or opens the resume PDF in a new tab).
+            closeMobileMenu();
+        });
     });
+    document.addEventListener('keydown', e => {
+        if (e.key === 'Escape' && isMobileMenuOpen()) {
+            closeMobileMenu();
+            menuToggle.focus({ preventScroll: true });
+        }
+    });
+    const onNavBreakpointChange = () => {
+        syncNavHeight();
+        if (!mobileNavMq.matches && isMobileMenuOpen()) closeMobileMenu();
+    };
+    if (mobileNavMq.addEventListener) mobileNavMq.addEventListener('change', onNavBreakpointChange);
+    else mobileNavMq.addListener(onNavBreakpointChange);
+    addEventListener('resize', syncNavHeight);
+    addEventListener('orientationchange', syncNavHeight);
 }
+
+syncNavHeight();
 
 const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
