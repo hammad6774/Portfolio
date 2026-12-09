@@ -3,18 +3,72 @@ const nav = document.getElementById('nav');
 const menuToggle = document.querySelector('.menu-toggle');
 const navLinks = document.querySelector('.nav-links');
 const logo = document.querySelector('.logo');
+window.__navReady = true;
 
-function closeMobileMenu() {
-    if (!menuToggle || !navLinks) return;
-    menuToggle.classList.remove('active');
-    navLinks.classList.remove('active');
+/* ─── MOBILE MENU + SCROLL LOCK ───
+   iOS Safari still scrolls the page behind an overlay when only overflow:hidden is set,
+   so the body is fixed in place at the current offset and the offset is restored on close. */
+let menuLockedY = 0;
+let menuScrollLocked = false;
+const mobileNavMq = window.matchMedia('(max-width: 900px)');
+
+function syncNavHeight() {
+    if (!nav) return;
+    document.documentElement.style.setProperty('--nav-h', Math.round(nav.getBoundingClientRect().height) + 'px');
+}
+
+function isMobileMenuOpen() {
+    return !!(navLinks && navLinks.classList.contains('active'));
+}
+
+function lockBodyScroll() {
+    if (menuScrollLocked || !mobileNavMq.matches) return;
+    menuLockedY = window.scrollY || document.documentElement.scrollTop || document.body.scrollTop || 0;
+    menuScrollLocked = true;
+    document.body.style.top = `-${menuLockedY}px`;
+    document.documentElement.classList.add('menu-open');
+    document.body.classList.add('menu-open');
+}
+
+function unlockBodyScroll(restore) {
+    document.documentElement.classList.remove('menu-open');
     document.body.classList.remove('menu-open');
+    if (!menuScrollLocked) return;
+    menuScrollLocked = false;
+    document.body.style.top = '';
+    if (restore) {
+        const html = document.documentElement;
+        const prev = html.style.scrollBehavior;
+        html.style.scrollBehavior = 'auto';
+        window.scrollTo(0, menuLockedY);
+        html.style.scrollBehavior = prev;
+    }
+}
+
+function openMobileMenu() {
+    if (!menuToggle || !navLinks) return;
+    syncNavHeight();
+    menuToggle.classList.add('active');
+    menuToggle.setAttribute('aria-expanded', 'true');
+    navLinks.classList.add('active');
+    lockBodyScroll();
+}
+
+function closeMobileMenu(restoreScroll = true) {
+    if (menuToggle) {
+        menuToggle.classList.remove('active');
+        menuToggle.setAttribute('aria-expanded', 'false');
+    }
+    if (navLinks) navLinks.classList.remove('active');
+    unlockBodyScroll(restoreScroll);
 }
 
 function scrollToTop() {
+    const wasLocked = menuScrollLocked;
+    const lockedY = menuLockedY;
     closeMobileMenu();
     const root = document.scrollingElement || document.documentElement;
-    const start = window.scrollY || root.scrollTop || document.body.scrollTop || 0;
+    const start = wasLocked ? lockedY : (window.scrollY || root.scrollTop || document.body.scrollTop || 0);
     if (start <= 0) return;
 
     const duration = window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : 650;
@@ -65,35 +119,60 @@ addEventListener('scroll', () => {
 }, { passive: true });
 
 if (menuToggle && navLinks) {
+    menuToggle.setAttribute('aria-expanded', 'false');
     menuToggle.addEventListener('click', () => {
-        const opening = !navLinks.classList.contains('active');
-        menuToggle.classList.toggle('active');
-        navLinks.classList.toggle('active');
-        document.body.classList.toggle('menu-open', opening);
+        if (isMobileMenuOpen()) closeMobileMenu();
+        else openMobileMenu();
     });
     navLinks.querySelectorAll('a').forEach(link => {
-        link.addEventListener('click', closeMobileMenu);
+        link.addEventListener('click', () => {
+            // Restore the locked position first; the browser then performs the
+            // anchor jump (or opens the resume PDF in a new tab).
+            closeMobileMenu();
+        });
     });
+    document.addEventListener('keydown', e => {
+        if (e.key === 'Escape' && isMobileMenuOpen()) {
+            closeMobileMenu();
+            menuToggle.focus({ preventScroll: true });
+        }
+    });
+    const onNavBreakpointChange = () => {
+        syncNavHeight();
+        if (!mobileNavMq.matches && isMobileMenuOpen()) closeMobileMenu();
+    };
+    if (mobileNavMq.addEventListener) mobileNavMq.addEventListener('change', onNavBreakpointChange);
+    else mobileNavMq.addListener(onNavBreakpointChange);
+    addEventListener('resize', syncNavHeight);
+    addEventListener('orientationchange', syncNavHeight);
 }
+
+syncNavHeight();
+
+const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
 /* ─── BOOT SCREEN ─── */
 const boot = document.getElementById('boot');
 if (boot) {
-    const delays = [0, 300, 600, 900, 1200];
-    delays.forEach((d, i) => {
-        setTimeout(() => document.getElementById('bl' + i)?.classList.add('show'), d);
-    });
-    const bootBar = document.getElementById('boot-bar');
-    if (bootBar) bootBar.style.width = '100%';
-    setTimeout(() => {
-        boot.classList.add('out');
-        setTimeout(() => boot.remove(), 600);
-    }, 2100);
+    if (reduceMotion) {
+        boot.remove();
+    } else {
+        const delays = [0, 300, 600, 900, 1200];
+        delays.forEach((d, i) => {
+            setTimeout(() => document.getElementById('bl' + i)?.classList.add('show'), d);
+        });
+        const bootBar = document.getElementById('boot-bar');
+        if (bootBar) bootBar.style.width = '100%';
+        setTimeout(() => {
+            boot.classList.add('out');
+            setTimeout(() => boot.remove(), 600);
+        }, 2100);
+    }
 }
 
 /* ─── MATRIX ─── */
 const canvas = document.getElementById('mtx');
-if (canvas) {
+if (canvas && !reduceMotion) {
     const ctx = canvas.getContext('2d');
     if (ctx) {
         function resizeMtx() { canvas.width = innerWidth; canvas.height = innerHeight }
@@ -125,7 +204,7 @@ if (canvas) {
 /* ─── CURSOR ─── */
 const cur = document.getElementById('cur');
 const ring = document.getElementById('cur-ring');
-if (cur && ring) {
+if (cur && ring && !reduceMotion) {
     let mx = 0, my = 0, rx = 0, ry = 0;
     addEventListener('mousemove', e => { mx = e.clientX; my = e.clientY; cur.style.transform = `translate(${mx - 3.5}px,${my - 3.5}px)` });
     (function anim() { rx += (mx - rx) * .12; ry += (my - ry) * .12; ring.style.transform = `translate(${rx - 14}px,${ry - 14}px)`; requestAnimationFrame(anim) })();
@@ -148,24 +227,35 @@ function type() {
     else if (del && ci === 0) { del = false; ri = (ri + 1) % roles.length }
     setTimeout(type, del ? 60 : 105);
 }
-if (tel) setTimeout(type, 2400);
+if (tel && reduceMotion) tel.textContent = roles[1];
+else if (tel) setTimeout(type, 2400);
 
 /* ─── SCROLL REVEAL ─── */
-const obs = new IntersectionObserver(entries => {
-    entries.forEach(e => { if (e.isIntersecting) e.target.classList.add('vis') });
-}, { threshold: .1 });
-document.querySelectorAll('.fu').forEach(el => obs.observe(el));
+const revealEls = document.querySelectorAll('.fu');
+if (reduceMotion) {
+    revealEls.forEach(el => el.classList.add('vis'));
+} else {
+    const obs = new IntersectionObserver(entries => {
+        entries.forEach(e => { if (e.isIntersecting) e.target.classList.add('vis') });
+    }, { threshold: .1 });
+    revealEls.forEach(el => obs.observe(el));
+}
 
 /* ─── SKILL BARS ─── */
-const barObs = new IntersectionObserver(entries => {
-    entries.forEach(e => {
-        if (e.isIntersecting) {
-            e.target.style.width = e.target.dataset.pct + '%';
-            barObs.unobserve(e.target);
-        }
-    });
-}, { threshold: .5 });
-document.querySelectorAll('.sk-fill').forEach(b => barObs.observe(b));
+const skillFills = document.querySelectorAll('.sk-fill');
+if (reduceMotion) {
+    skillFills.forEach(b => { b.style.width = b.dataset.pct + '%'; });
+} else {
+    const barObs = new IntersectionObserver(entries => {
+        entries.forEach(e => {
+            if (e.isIntersecting) {
+                e.target.style.width = e.target.dataset.pct + '%';
+                barObs.unobserve(e.target);
+            }
+        });
+    }, { threshold: .5 });
+    skillFills.forEach(b => barObs.observe(b));
+}
 
 /* ─── STATS COUNTER ─── */
 function countUp(el) {
@@ -180,14 +270,19 @@ function countUp(el) {
         if (p < 1) requestAnimationFrame(update);
     })(start);
 }
-const counterObs = new IntersectionObserver(entries => {
-    entries.forEach(e => {
-        if (e.isIntersecting && e.target.dataset.count) {
-            countUp(e.target); counterObs.unobserve(e.target);
-        }
-    });
-}, { threshold: .8 });
-document.querySelectorAll('[data-count]').forEach(el => counterObs.observe(el));
+const counters = document.querySelectorAll('[data-count]');
+if (reduceMotion) {
+    counters.forEach(el => { el.textContent = el.dataset.count + (el.dataset.suffix || ''); });
+} else {
+    const counterObs = new IntersectionObserver(entries => {
+        entries.forEach(e => {
+            if (e.isIntersecting && e.target.dataset.count) {
+                countUp(e.target); counterObs.unobserve(e.target);
+            }
+        });
+    }, { threshold: .8 });
+    counters.forEach(el => counterObs.observe(el));
+}
 
 /* ─── STATUS BAR TIME ─── */
 function updateTime() {
