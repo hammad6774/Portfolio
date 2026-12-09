@@ -291,3 +291,42 @@ function updateTime() {
     if (el) { el.innerHTML = `<span class="sb-acc">TIME:</span> ${t}` }
 }
 updateTime(); setInterval(updateTime, 1000);
+
+/* ─── HERO SCROLL INDICATOR: never overlap hero buttons/text ─── */
+(function () {
+    const hint = document.querySelector('.scroll-hint');
+    const hero = document.getElementById('hero');
+    if (!hint || !hero) return;
+    const MIN_GAP = 16;
+    const targets = hero.querySelectorAll('.hero-cta a, .eyebrow, .hero-name, .hero-role, .hero-desc');
+    let queued = false;
+    function check() {
+        queued = false;
+        hint.classList.remove('scroll-hint-clash');
+        if (getComputedStyle(hint).display === 'none') return; // already hidden by a media query
+        const h = hint.getBoundingClientRect();
+        if (!h.width || !h.height) return;
+        for (const el of targets) {
+            const t = el.getBoundingClientRect();
+            if (!t.width || !t.height) continue;
+            const clashX = h.left < t.right + MIN_GAP && t.left < h.right + MIN_GAP;
+            const clashY = h.top < t.bottom + MIN_GAP && t.top < h.bottom + MIN_GAP;
+            if (clashX && clashY) {
+                hint.classList.add('scroll-hint-clash');
+                return;
+            }
+        }
+    }
+    function schedule() {
+        if (queued) return;
+        queued = true;
+        requestAnimationFrame(check);
+    }
+    addEventListener('resize', schedule);
+    addEventListener('orientationchange', schedule);
+    addEventListener('load', schedule);
+    if (document.fonts && document.fonts.ready) document.fonts.ready.then(schedule);
+    // Hero elements fade up (translateY) during the first ~2s; re-check once they settle.
+    [600, 1600, 2600, 3600].forEach(d => setTimeout(schedule, d));
+    schedule();
+})();
