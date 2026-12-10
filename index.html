@@ -561,7 +561,7 @@
 
     <!-- FOOTER -->
     <footer>
-        <div class="ft">© 2026 <em>Hammad Ullah Javed</em> — Aspiring DevOps Engineer</div>
+        <div class="ft">© <span id="footer-year">2026</span> <em>Hammad Ullah Javed</em> — Aspiring DevOps Engineer</div>
         <div class="ft">Designed &amp; Coded with <em>♥</em></div>
     </footer>
 
@@ -599,6 +599,13 @@
         })();
     </script>
     <script src="./script.js?v=5" defer></script>
+    <script>
+        // Keep the footer copyright year current automatically.
+        (function () {
+            var y = document.getElementById('footer-year');
+            if (y) y.textContent = String(new Date().getFullYear());
+        })();
+    </script>
 </body>
 
 </html>
