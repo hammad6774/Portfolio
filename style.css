@@ -2046,3 +2046,13 @@
                 display: none !important;
             }
         }
+
+        /* ─── KEYBOARD FOCUS ─── */
+        /* Visible focus ring for keyboard users only (mouse/touch clicks stay unchanged). */
+        a:focus-visible,
+        button:focus-visible,
+        [tabindex]:focus-visible {
+            outline: 2px solid var(--acc);
+            outline-offset: 3px;
+            border-radius: 2px;
+        }
